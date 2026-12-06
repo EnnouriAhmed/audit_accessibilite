@@ -10,7 +10,7 @@ L'application PokéQuiz (KMP_Lab, Compose Multiplatform) présente des défauts 
 - Analyse statique du code de tous les écrans : accueil, Pokédex, fiche Pokémon, question, révélation, pseudo, classement. Les thèmes clair et sombre sont couverts, ainsi que les ressources, le manifeste et la version web.
 - Ratios de contraste calculés avec la formule WCAG 2.1 à partir des couleurs exactes du thème (`PokeQuizTheme.kt`).
 - Constats des deux analyses du groupe fusionnés. Chaque point a été vérifié dans le code.
-- À confirmer sur l'appareil : Accessibility Scanner, TalkBack et Switch Access, en clair et en sombre, puis police système au maximum.
+- Vérification sur appareil : Accessibility Scanner et TalkBack sur émulateur Android, Switch Access sur un téléphone réel (Infinix, thème sombre).
 
 Seuils retenus :
 
@@ -122,9 +122,9 @@ Sur les 9 captures de l'appli (Android 16, langue anglaise), 12 constats de l'au
 | Champ de réponse avec placeholder seul | Question | Non confirmable par capture : vide, un label et un placeholder s'affichent pareil ; il faut taper du texte |
 | Bouton retour lu « < », image lue « img_artwork_png » | Fiche, images | Non applicable en anglais : les chaînes anglaises sont correctes (« Back », « Illustration officielle du Pokémon »). Défaut limité à la version française |
 | Cartes lues « carte », bandeau muet, URL lue, switch sans nom, erreur pseudo absente, absence d'annonces | Plusieurs | Non confirmable par capture : nécessite TalkBack |
-| Barre et texte du bonus | Question | Absents des captures alors qu'ils sont dans le code : vérifier que la version testée correspond au code analysé |
+| Barre et texte du bonus | Question | Absents des captures de l'émulateur, mais présents sur le téléphone réel (capture SA 7) : problème propre à l'émulateur |
 
-Remarque hors accessibilité : le chrono reste à 0:00 sur toutes les captures, y compris le temps total et le classement.
+Remarque hors accessibilité : sur l'émulateur, le chrono reste à 0:00 sur toutes les captures, y compris le temps total et le classement. Sur le téléphone réel, il fonctionne normalement (« Temps : 0:15 », capture SA 7).
 
 ### Captures en anglais
 
@@ -319,6 +319,51 @@ Les deux images sont sélectionnables par TalkBack comme des éléments à part 
 **TB 2. Question, image lue comme une URL**
 
 ![TalkBack, question, image](images/tb-02.png)
+
+## Résultats Switch Access
+
+Switch Access (accès par contacteur) a été testé sur un téléphone réel (Infinix, Android, langue française, thème sombre), avec 2 contacteurs : volume bas pour « Suivant », volume haut pour « Sélectionner », en balayage linéaire. Switch Access n'est plus inclus dans l'Android Accessibility Suite : c'est désormais une appli Google séparée, à installer depuis le Play Store. Elle n'était pas disponible sur l'émulateur.
+
+Le balayage confirme trois défauts relevés dans le code : le switch silhouette est sélectionné sans son libellé, « Classement » est une cible minuscule, et l'image du Pokémon est un arrêt inutile.
+
+| Élément balayé | Constat | Lien avec l'audit | Capture |
+| --- | --- | --- | --- |
+| Ordre de balayage de l'accueil | 5 questions → 10 questions → Jouer au quiz → switch → Pokédex → Classement. L'ordre est logique et suit la lecture de l'écran | Conforme | SA 1 à 6 |
+| Puces « 5 questions » / « 10 questions » | Cadre correct, chaque puce est une cible distincte | Conforme | SA 1, 2 |
+| « Jouer au quiz » et « Pokédex » | Le cadre couvre tout le bouton | Conforme | SA 3, 5 |
+| Switch « Mode expert : silhouette » | Le cadre entoure uniquement le petit interrupteur, pas le texte « Mode expert : silhouette ». Le libellé n'est pas lié au switch, et la zone à activer est réduite | Confirme `requiredSize(26.dp, 16.dp)` et l'absence de `toggleable` sur la ligne (`HomeScreen.kt:90-97`) | SA 4 |
+| Lien « Classement » | Le cadre est serré autour du texte, sans marge : cible bien plus petite que les autres boutons | Confirme le texte cliquable avec 2 dp de marge (`HomeScreen.kt:105`) | SA 6 |
+| Image du Pokémon (écran question) | L'image est un arrêt du balayage alors qu'elle ne déclenche aucune action. L'utilisateur doit la passer à chaque question | Confirme le `clickable {}` vide (`PokemonImage.kt:51`) | SA 7 |
+
+Nouveau constat sur le téléphone réel : le titre « PokéQuiz » de l'accueil est coupé en « PokéQu / iz » (capture SA 1). La police pixel déborde même sur le titre principal quand la police système de l'appareil est plus large. Critère 1.4.4.
+
+**SA 1. Accueil, puce « 5 questions » sélectionnée, titre coupé « PokéQu / iz »**
+
+![Switch Access, 5 questions](images/sa-01-5-questions.png)
+
+**SA 2. Accueil, puce « 10 questions » sélectionnée**
+
+![Switch Access, 10 questions](images/sa-02-10-questions.png)
+
+**SA 3. Accueil, « Jouer au quiz » sélectionné**
+
+![Switch Access, Jouer au quiz](images/sa-03-jouer.png)
+
+**SA 4. Accueil, switch sélectionné sans son libellé**
+
+![Switch Access, switch silhouette](images/sa-04-switch.png)
+
+**SA 5. Accueil, « Pokédex » sélectionné**
+
+![Switch Access, Pokédex](images/sa-05-pokedex.png)
+
+**SA 6. Accueil, « Classement » : cible minuscule**
+
+![Switch Access, Classement](images/sa-06-classement.png)
+
+**SA 7. Question, l'image du Pokémon est un arrêt inutile du balayage**
+
+![Switch Access, image de la question](images/sa-07-question-image.png)
 
 ## Correctifs proposés
 
